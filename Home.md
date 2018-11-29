@@ -95,4 +95,59 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 
 ## Custom Widgets
 
-TODO
+If one of the premade widgets doesn't suite your needs, you can create a custom widget with its own properties and rendering method and pass it to `Render()` or add it to the `Grid` like any other widget. The only requirement is that the widget implementes the `Bufferer` interface, which means that it has a `Buffer()` method that return a `Buffer`. A `Buffer` represents a rectangular section of a terminal and holds `Cell`s. A `Cell` represent a terminal cell and holds a rune (a single character) and 2 `Attributes` representing the foreground and background colors.
+
+In practice, your widget should inherit from a `Block` since it handles a lot of common widget features like position, size, title, etc. and because it returns a premade `Buffer` for your widget to drawn on. Here's an example:
+
+```go
+package main
+
+import (
+	ui "github.com/gizak/termui"
+)
+
+type CustomWidget struct {
+	ui.Block
+	Data string
+}
+
+func NewCustomWidget(data string) *CustomWidget {
+	cw := &CustomWidget{
+		Block: *ui.NewBlock(),
+		Data:  data,
+	}
+	cw.BorderLabel = " My Custom Widget "
+	return cw
+}
+
+func (cw *CustomWidget) Buffer() ui.Buffer {
+	buf := cw.Block.Buffer()
+	for i, c := range cw.Data {
+        // NewCell takes a rune and 2 Attributes
+        cell := ui.NewCell(c, ui.ColorBlue, ui.ColorDefault)
+        // Set takes x, y, and a Cell
+		buf.Set(i+5, 2, cell)
+	}
+	return buf
+}
+
+func main() {
+	err := ui.Init()
+	if err != nil {
+		panic(err)
+	}
+	defer ui.Close()
+
+	cw := NewCustomWidget("Hello World!")
+	cw.Width = 25
+	cw.Height = 5
+	ui.Render(cw)
+
+	for {
+		e := <-ui.PollEvent()
+		if e.Type == ui.KeyboardEvent {
+			return
+		}
+	}
+}
+```
