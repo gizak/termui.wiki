@@ -3,7 +3,7 @@
 termui ships with quite a few widgets that can be used to present data. Each widgets has unique fields, and all widgets inherit from `termui.Block` which allows updating fields such as `BorderFg` and `BorderLabel`.
 
 ```go
-	p := ui.NewPar("PRESS q TO QUIT DEMO")
+	p := ui.NewParagraph("I'm a Paragraph")
 	p.TextFgColor = ui.ColorWhite
 	p.BorderLabel = "Text Box"
 	p.BorderFg = ui.ColorCyan
