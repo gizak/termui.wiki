@@ -93,11 +93,70 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 	}
 ```
 
+## Recommendations
+
+Especially for larger projects, it can be a good idea to implement your widgets as separate structs that inherit from the termui widget they use and handle their own data. Example:
+
+```go
+package main
+
+import (
+	"time"
+
+	ui "github.com/gizak/termui"
+)
+
+type Dataset1 struct {
+	ui.LineChart
+	Count uint
+}
+
+func NewDataset1() *Dataset1 {
+	d1 := &Dataset1{
+		LineChart: *ui.NewLineChart(),
+		Count:     0,
+	}
+	d1.Data["Default"] = []float64{0}
+	d1.BorderLabel = " Dataset1 "
+	return d1
+}
+
+func (d1 *Dataset1) Update() {
+	d1.Count += 1
+	d1.Data["Default"] = append(d1.Data["Default"], float64(d1.Count))
+}
+
+func main() {
+	err := ui.Init()
+	if err != nil {
+		panic(err)
+	}
+	defer ui.Close()
+
+	d1 := NewDataset1()
+	d1.Width = 50
+	d1.Height = 25
+	ui.Render(d1)
+
+	for {
+		select {
+		case e := <-ui.PollEvent():
+			if e.Type == ui.KeyboardEvent {
+				return
+			}
+		case <-time.NewTicker(time.Second).C:
+			d1.Update()
+			ui.Render(d1)
+		}
+	}
+}
+```
+
 ## Custom Widgets
 
 If one of the premade widgets doesn't suite your needs, you can create a custom widget with its own properties and rendering method and pass it to `Render()` or add it to the `Grid` like any other widget. The only requirement is that the widget implementes the `Bufferer` interface, which means that it has a `Buffer()` method that return a `Buffer`. A `Buffer` represents a rectangular section of a terminal and holds `Cell`s. A `Cell` represent a terminal cell and holds a rune (a single character) and 2 `Attributes` representing the foreground and background colors.
 
-In practice, your widget should inherit from a `Block` since it handles a lot of common widget features like position, size, title, etc. and because it returns a premade `Buffer` for your widget to drawn on. Here's an example:
+In practice, your widget should inherit from a `Block` since it handles a lot of common widget features like position, size, title, etc. and because it returns a premade `Buffer` for your widget to drawn on. Here's an example that implements a paragraph with the text centered:
 
 ```go
 package main
