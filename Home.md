@@ -67,9 +67,11 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 		...
 	}
 
+    uiEvents := ui.PollEvents()
+    ticker := time.NewTicker(time.Second).C
 	for {
 		select {
-		case e := <-ui.PollEvents():
+		case e := <-uiEvents:
 			switch e.ID {
 			// press 'q' or 'C-c' to quit
 			case "q", "<C-c>":
@@ -87,7 +89,7 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 				eventID = e.ID // keypress string
 			}
 		// use Go's built-in tickers for updating and drawing data
-		case <- time.NewTicker(time.Second).C:
+		case <-ticker:
 			draw()
 		}
 	}
