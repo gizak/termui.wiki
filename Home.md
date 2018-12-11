@@ -67,8 +67,8 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 		...
 	}
 
-    uiEvents := ui.PollEvents()
-    ticker := time.NewTicker(time.Second).C
+	uiEvents := ui.PollEvents()
+	ticker := time.NewTicker(time.Second).C
 	for {
 		select {
 		case e := <-uiEvents:
@@ -184,9 +184,9 @@ func NewCustomWidget(data string) *CustomWidget {
 func (cw *CustomWidget) Buffer() ui.Buffer {
 	buf := cw.Block.Buffer()
 	for i, c := range cw.Data {
-        // NewCell takes a rune and 2 Attributes
-        cell := ui.NewCell(c, ui.ColorBlue, ui.ColorDefault)
-        // Set takes x, y, and a Cell
+		// NewCell takes a rune and 2 Attributes
+		cell := ui.NewCell(c, ui.ColorBlue, ui.ColorDefault)
+		// Set takes x, y, and a Cell
 		buf.Set(i+5, 2, cell)
 	}
 	return buf
