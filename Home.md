@@ -140,13 +140,16 @@ func main() {
 	d1.Height = 25
 	ui.Render(d1)
 
+	updateTicker := time.NewTicker(time.Second).C
+	uiEvents := ui.PollEvents()
+
 	for {
 		select {
-		case e := <-ui.PollEvent():
+		case e := <-uiEvents:
 			if e.Type == ui.KeyboardEvent {
 				return
 			}
-		case <-time.NewTicker(time.Second).C:
+		case <-updateTicker:
 			d1.Update()
 			ui.Render(d1)
 		}
@@ -204,8 +207,9 @@ func main() {
 	cw.Height = 5
 	ui.Render(cw)
 
+	uiEvents := ui.PollEvents()
 	for {
-		e := <-ui.PollEvent()
+		e := <-uiEvents
 		if e.Type == ui.KeyboardEvent {
 			return
 		}
