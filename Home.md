@@ -1,81 +1,51 @@
-## Widgets
+## Initialization
 
-termui ships with quite a few widgets that can be used to present data. Each widgets has unique fields, and all widgets inherit from `termui.Block` which allows updating fields such as `BorderFg` and `BorderLabel`.
+termui is initialized with:
 
 ```go
-	p := ui.NewParagraph("I'm a Paragraph")
-	p.TextFgColor = ui.ColorWhite
-	p.BorderLabel = "Text Box"
-	p.BorderFg = ui.ColorCyan
-
-	g := ui.NewGauge()
-	g.Percent = 50
-	g.BarColor = ui.ColorRed
-	g.BorderLabel = "Gauge"
-	g.BorderFg = ui.ColorWhite
-	g.BorderLabelFg = ui.ColorCyan
+	if err := ui.Init(); err != nil {
+		log.Fatalf("failed to initialize termui: %v", err)
+	}
+	defer ui.Close()
 ```
+
+which basically wraps the termbox-go `Init()` function and sets some sane defaults like 256 colors and mouse support. `Close` also wraps the termbox-go `Close` function. Initializing termui sets up the terminal to display widgets that you create and `Close` resets terminal settings to their normal state.
+
+## Widgets
+
+There are several built in widgets, and custom widgets can also be created. Each widget inherits from `Block` which provides utilities for managing position, size, a border, and a title. Widgets also have to implement a `Draw(Buffer)` method which draws its contents onto a provided `Buffer` object. `Buffers` represent a rectangular region of a terminal, and contain `Cells` which represent individual terminal cells. `Cell`s hold a character and a `Style`, which contains foreground and background colors and any modifications like underline, etc.
+
+Custom widgets can be created simply by inheriting from `Block` and implementing a custom `Draw` method. A widget's data is typically stored in its fields, and can be updated over time.
+
+In a larger application, a modular approach could often be to create custom widgets that inherit from any of the built in widgets like `LineChart`, and also implement an `update` method that is unique to the widget and updates the widget fields used by `Draw`.
 
 ## Layout
 
 ### Absolute layout
 
-To position widgets absolutely, modify the fields `X`, `Y`, `Height`, and `Width` inherited from `termui.Block`.
-
-```go
-	p.Height = 3
-	p.Width = 50
-
-	g.Width = 50
-	g.Height = 3
-	g.Y = 11
-
-	ui.Render(p, g) // feel free to call Render, it's async and non-block
-```
-
-Note that components can be overlapped (I'd rather call this a feature...) with components being rendered from left to right.
+To position a widget absolutely, call the `SetRect(x0, y0, x1, y1)` method which defines the area that the widget draws to.
 
 ### Grid layout
 
-<img src="https://github.com/gizak/termui/blob/master/_examples/grid.gif" alt="grid" width="60%">
-
-Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3schools.com/bootstrap/bootstrap_grid_system.asp). The `Grid` is used by building a widget tree consisting of `Row`s and `Col`s.
-
-```go
-	// build
-	ui.Body.AddRows(
-		ui.NewRow(
-			ui.NewCol(6, 0, widget0),
-			ui.NewCol(6, 0, widget1)),
-		ui.NewRow(
-			ui.NewCol(3, 0, widget2),
-			ui.NewCol(3, 0, widget30, widget31, widget32),
-			ui.NewCol(6, 0, widget4)))
-
-	// calculate layout
-	ui.Body.Align()
-
-	ui.Render(ui.Body)
-```
+To position widgets in a relative way, you can create a `Grid` which stores widgets in rows and columns that take up a percentage of the screen. The `Grid` sizes the widgets initially, and also resizes them when the terminal resizes.
 
 ## Events
 
-`termui` provides event handling for keypresses, mouse actions, and screen resizing. `termui.PollEvents()` returns a channel that propogates Events originating from termbox. Events are detailed in [events.go](https://github.com/gizak/termui/blob/master/events.go).
+`termui` provides event handling for keypresses, mouse actions, and screen resizing. `termui.PollEvents()` returns a channel that converts and propogates events originating from termbox. Event types are detailed in [events.go](https://github.com/gizak/termui/blob/master/events.go).
+
+To update widget data on an interval, use Go's built in tickers.
+
+Event loop example:
 
 ```go
-	draw := func() {
-		...
-	}
-
 	uiEvents := ui.PollEvents()
 	ticker := time.NewTicker(time.Second).C
 	for {
 		select {
 		case e := <-uiEvents:
-			switch e.ID {
-			// press 'q' or 'C-c' to quit
-			case "q", "<C-c>":
-				ui.StopLoop()
+			switch e.ID { // event string/identifier
+			case "q", "<C-c>": // press 'q' or 'C-c' to quit
+				return
 			case "<MouseLeft>":
 				payload := e.Payload.(ui.Mouse)
 				x, y := payload.X, payload.Y
@@ -84,135 +54,16 @@ Grid layout uses a 12 columns grid system inspired by [Bootstrap](http://www.w3s
 				width, height := payload.Width, payload.Height
 			}
 			switch e.Type {
-			// handle all key presses
-			case ui.KeyboardEvent:
+			case ui.KeyboardEvent: // handle all key presses
 				eventID = e.ID // keypress string
 			}
 		// use Go's built-in tickers for updating and drawing data
 		case <-ticker:
-			draw()
+			drawFunction()
 		}
 	}
 ```
 
-## Recommendations
+## Rendering
 
-Especially for larger projects, it can be a good idea to implement your widgets as separate structs that inherit from the termui widget they use and handle their own data. Example:
-
-```go
-package main
-
-import (
-	"time"
-
-	ui "github.com/gizak/termui"
-)
-
-type Dataset1 struct {
-	ui.LineChart
-	Count uint
-}
-
-func NewDataset1() *Dataset1 {
-	d1 := &Dataset1{
-		LineChart: *ui.NewLineChart(),
-		Count:     0,
-	}
-	d1.Data["Default"] = []float64{0}
-	d1.BorderLabel = " Dataset1 "
-	return d1
-}
-
-func (d1 *Dataset1) Update() {
-	d1.Count += 1
-	d1.Data["Default"] = append(d1.Data["Default"], float64(d1.Count))
-}
-
-func main() {
-	err := ui.Init()
-	if err != nil {
-		panic(err)
-	}
-	defer ui.Close()
-
-	d1 := NewDataset1()
-	d1.Width = 50
-	d1.Height = 25
-	ui.Render(d1)
-
-	updateTicker := time.NewTicker(time.Second).C
-	uiEvents := ui.PollEvents()
-
-	for {
-		select {
-		case e := <-uiEvents:
-			if e.Type == ui.KeyboardEvent {
-				return
-			}
-		case <-updateTicker:
-			d1.Update()
-			ui.Render(d1)
-		}
-	}
-}
-```
-
-## Custom Widgets
-
-If one of the premade widgets doesn't suite your needs, you can create a custom widget with its own properties and rendering method and pass it to `Render()` or add it to the `Grid` like any other widget. The only requirement is that the widget implementes the `Bufferer` interface, which means that it has a `Buffer()` method that return a `Buffer`. A `Buffer` represents a rectangular section of a terminal and holds `Cell`s. A `Cell` represent a terminal cell and holds a rune (a single character) and 2 `Attributes` representing the foreground and background colors.
-
-In practice, your widget should inherit from a `Block` since it handles a lot of common widget features like position, size, title, etc. and because it returns a premade `Buffer` for your widget to drawn on. Here's an example that implements a paragraph with the text centered:
-
-```go
-package main
-
-import (
-	ui "github.com/gizak/termui"
-)
-
-type CustomWidget struct {
-	ui.Block
-	Data string
-}
-
-func NewCustomWidget(data string) *CustomWidget {
-	cw := &CustomWidget{
-		Block: *ui.NewBlock(),
-		Data:  data,
-	}
-	cw.BorderLabel = " My Custom Widget "
-	return cw
-}
-
-func (cw *CustomWidget) Buffer() ui.Buffer {
-	buf := cw.Block.Buffer()
-	for i, c := range cw.Data {
-		// NewCell takes a rune and 2 Attributes
-		cell := ui.NewCell(c, ui.ColorBlue, ui.ColorDefault)
-		// Set takes x, y, and a Cell
-		buf.Set(i+5, 2, cell)
-	}
-	return buf
-}
-
-func main() {
-	err := ui.Init()
-	if err != nil {
-		panic(err)
-	}
-	defer ui.Close()
-
-	cw := NewCustomWidget("Hello World!")
-	cw.Width = 25
-	cw.Height = 5
-	ui.Render(cw)
-
-	uiEvents := ui.PollEvents()
-	for {
-		e := <-uiEvents
-		if e.Type == ui.KeyboardEvent {
-			return
-		}
-	}
-}
-```
+Rendering widgets or a `Grid` works by calling the `termui.Render(Drawable)` function. Any struct that implements `Drawable` can be rendered. `Drawable` requires the `GetRect` and `SetRect` methods for widget sizing (which are implemented by `Block` so you usually don't have to worry about those since most widgets inherit from `Block`) and also `Draw(Buffer)`, which is unique to the widget. `Render` works by creating a `Buffer`, filling it with empty `Cell`s, passing the `Buffer` to the widget through its `Draw` method, and then iterating over the drawn `Cell`s which are passed to termbox-go. `Grid`'s `Draw` method works by having each of its widgets `Draw` to the `Buffer` that it is given.
