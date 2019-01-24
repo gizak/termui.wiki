@@ -64,6 +64,12 @@ Event loop example:
 	}
 ```
 
+## Theming
+
+Each widget has fields that determine what its colors should be. Widgets inhereit their colors from `termui.Theme` which holds the default colors for every widget. You can either set the colors of a widget after instantiating it, or change the default widget colors in `termui.Theme` for all new widgets to inherit from.
+
+The 2 ways of representing color in termui are either with `Color` or `Style`. A `Color` is a regular terminal color from -1 to 255, with -1 being clear. A `Style` holds a foreground color, background color, and also an optional modifier, such as reverse, underline, or bold.
+
 ## Rendering
 
 Rendering widgets or a `Grid` works by calling the `termui.Render(Drawable)` function. Any struct that implements `Drawable` can be rendered. `Drawable` requires the `GetRect` and `SetRect` methods for widget sizing (which are implemented by `Block` so you usually don't have to worry about those since most widgets inherit from `Block`) and also `Draw(Buffer)`, which is unique to the widget. `Render` works by creating a `Buffer`, filling it with empty `Cell`s, passing the `Buffer` to the widget through its `Draw` method, and then iterating over the drawn `Cell`s which are passed to termbox-go. `Grid`'s `Draw` method works by having each of its widgets `Draw` to the `Buffer` that it is given.
