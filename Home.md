@@ -19,7 +19,13 @@ A common approach for using widgets is to create a struct that inheritcs from a 
 
 ### Custom Widgets
 
-To implement a custom widget, you can inherit from `Block`, and create a custom `Draw(Buffer)` method. The `Draw(Buffer)` method allows a widget to draw its contents onto a provided `Buffer` object. `Buffer`s represent a rectangular region of a terminal, and contain `Cells` which represent individual terminal cells. `Cell`s hold a character and a `Style`, and a `Style` contains foreground and background colors and any modifications like underline, etc.
+To implement a custom widget, you can inherit from `Block`, and create a custom `Draw(Buffer)` method. The `Draw(Buffer)` method allows a widget to draw its contents onto a provided `Buffer` object. `Buffer`s represent a rectangular region of a terminal, and contain `Cells` which represent individual terminal cells. `Cell`s hold a character and a `Style`, and a `Style` contains foreground and background colors and any modifications like underline, etc. There are various constructor methods to use for each of these objects, e.g. `NewCell()`.
+
+Note: `Block.Inner` should be used to calculate the position of where to put `Cell`s in the `Buffer`. e.g.: to draw an 'a' in the top left corner of the `Buffer`, you should do:
+
+```go
+buf.SetCell(NewCell('a'), image.Pt(self.Inner.Min.X, self.Inner.Min.Y))
+```
 
 ## Layout
 
