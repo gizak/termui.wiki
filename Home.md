@@ -9,17 +9,21 @@ termui is initialized with:
 	defer ui.Close()
 ```
 
-which basically wraps the termbox-go `Init()` function and sets some sane defaults like 256 colors and mouse support. `Close` also wraps the termbox-go `Close` function. Initializing termui sets up the terminal to display widgets that you create and `Close` resets terminal settings to their normal state.
+which basically wraps the termbox-go `Init()` function and sets some sane defaults like 256 color support and mouse support. `Close` also wraps the termbox-go `Close` function. Initializing termui sets up the terminal to display widgets that you create and `Close` resets terminal settings to their normal state.
 
 ## Widgets
 
-There are several built in widgets, and custom widgets can also be created. Each widget inherits from `Block` which provides utilities for managing position, size, a border, and a title. Widgets also have to implement a `Draw(Buffer)` method which draws its contents onto a provided `Buffer` object. `Buffers` represent a rectangular region of a terminal, and contain `Cells` which represent individual terminal cells. `Cell`s hold a character and a `Style`, which contains foreground and background colors and any modifications like underline, etc.
+There are several built in widgets, and custom widgets can also be created. To use a built-in widget, you simply give it data to render, optionally customize its rendering options, then pass it to `ui.Render`. Each widget has unique rendering options, but they all inherit from `Block` which provides addition common options for managing border, padding, and a title.
 
-Custom widgets can be created simply by inheriting from `Block` and implementing a custom `Draw` method. A widget's data is typically stored in its fields, and can be updated over time.
+A common approach for using widgets is to create a struct that inheritcs from a renderable widget, and also implements an `update` method that updates the data to render.
 
-In a larger application, a modular approach could often be to create custom widgets that inherit from any of the built in widgets like `LineChart`, and also implement an `update` method that is unique to the widget and updates the widget fields used by `Draw`.
+### Custom Widgets
+
+To implement a custom widget, you can inherit from `Block`, and create a custom `Draw(Buffer)` method. The `Draw(Buffer)` method allows a widget to draw its contents onto a provided `Buffer` object. `Buffer`s represent a rectangular region of a terminal, and contain `Cells` which represent individual terminal cells. `Cell`s hold a character and a `Style`, and a `Style` contains foreground and background colors and any modifications like underline, etc.
 
 ## Layout
+
+Widgets inherit from `Block` which provides methods for positioning and resizing widgets.
 
 ### Absolute layout
 
@@ -72,4 +76,4 @@ The 2 ways of representing color in termui are either with `Color` or `Style`. A
 
 ## Rendering
 
-Rendering widgets or a `Grid` works by calling the `termui.Render(Drawable)` function. Any struct that implements `Drawable` can be rendered. `Drawable` requires the `GetRect` and `SetRect` methods for widget sizing (which are implemented by `Block` so you usually don't have to worry about those since most widgets inherit from `Block`) and also `Draw(Buffer)`, which is unique to the widget. `Render` works by creating a `Buffer`, filling it with empty `Cell`s, passing the `Buffer` to the widget through its `Draw` method, and then iterating over the drawn `Cell`s which are passed to termbox-go. `Grid`'s `Draw` method works by having each of its widgets `Draw` to the `Buffer` that it is given.
+Rendering widgets or a `Grid` works by calling the `termui.Render(Drawable)` function. Any struct that implements `Drawable` can be rendered. `Drawable` requires the `GetRect` and `SetRect` methods for widget sizing and the `Draw(Buffer)` method which renders the widget. `GetRect` and `SetRect` are implemented by `Block` so you don't have to worry about that if you inherit from it. `Render` works by creating a `Buffer`, filling it with empty `Cell`s, passing the `Buffer` to the widget through its `Draw` method, and then iterating over the drawn `Cell`s which are then passed to termbox-go. `Grid`'s `Draw` method works by having each of its widgets `Draw` to the `Buffer` that it is given.
