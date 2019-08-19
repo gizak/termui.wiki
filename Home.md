@@ -41,7 +41,7 @@ To position widgets in a relative way, you can create a `Grid` which stores widg
 
 ## Events
 
-`termui` provides event handling for keypresses, mouse actions, and screen resizing. `termui.PollEvents()` returns a channel that converts and propogates events originating from termbox. Event types are detailed in [events.go](https://github.com/gizak/termui/blob/master/events.go).
+`termui` provides event handling for keypresses, mouse actions, and screen resizing. `termui.PollEvents()` returns a channel that converts and propogates events originating from termbox. Event types are detailed in [events.go](https://github.com/gizak/termui/blob/master/v3/events.go).
 
 To update widget data on an interval, use Go's built in tickers.
 
