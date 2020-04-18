@@ -15,7 +15,7 @@ which basically wraps the termbox-go `Init()` function and sets some sane defaul
 
 There are several built in widgets, and custom widgets can also be created. To use a built-in widget, you simply give it data to render, optionally customize its rendering options, then pass it to `ui.Render`. Each widget has unique rendering options, but they all inherit from `Block` which provides addition common options for managing border, padding, and a title.
 
-A common approach for using widgets is to create a struct that inheritcs from a renderable widget, and also implements an `update` method that updates the data to render.
+A common approach for using widgets is to create a struct that inherits from a renderable widget, and also implements an `update` method that updates the data to render.
 
 ### Custom Widgets
 
